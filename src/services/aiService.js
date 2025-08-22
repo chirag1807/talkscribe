@@ -27,7 +27,9 @@ class AIService {
       let englishTranscription = transcription;
       if (language !== 'english') {
         console.log('Translating transcription to English for better analysis...');
-        englishTranscription = await this.translateToEnglish(transcription, language);
+        const correctedGujaratiTranscription = await this.translateToGujarati(transcription, language);
+        console.log('Corrected Gujarati transcription:', correctedGujaratiTranscription);
+        englishTranscription = await this.translateToEnglish(correctedGujaratiTranscription, language);
         console.log('Translation completed. English text length:', englishTranscription.length);
       } else {
         console.log('Transcription is already in English, proceeding with analysis...');
@@ -188,6 +190,72 @@ Please provide only the English translation:`;
       console.log(`Original length: ${transcription.length}, English length: ${englishText.length}`);
 
       return englishText;
+
+    } catch (error) {
+      console.error('Translation error:', error.message);
+      
+      // Fallback: if translation fails, use original text with a warning
+      console.warn('Translation failed, proceeding with original text for analysis');
+      return transcription;
+    }
+  }
+
+
+
+   async translateToGujarati(transcription, sourceLanguage) {
+    try {
+      console.log(`correcting text to gujarati ...`);
+      // OpenRouter API configuration
+      const openRouterURL = 'https://openrouter.ai/api/v1/chat/completions';
+      const openRouterKey = process.env.OPENROUTER_API_KEY || this.apiKey;
+
+      const translationPrompt = `You are a professional translator specializing in Indian languages. Please translate the following Gujarati text into clear, natural, and grammatically correct Gujarati.
+Ensure that the translation uses only valid Gujarati words and conveys accurate meaning with proper grammar.
+Text to correct:
+"""
+${transcription}
+"""`;
+
+      const response = await axios.post(openRouterURL, {
+        model: 'openai/gpt-4o-mini',
+        messages: [
+          {
+            role: "user",
+            content: translationPrompt
+          }
+        ],
+        max_tokens: Math.min(transcription.length * 2, 3000), // Allow for translation expansion
+        temperature: 0.2 // Lower temperature for more consistent translation
+      }, {
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${openRouterKey}`,
+          'HTTP-Referer': 'http://localhost:3000',
+          'X-Title': 'TalkScribe'
+        },
+        timeout: 90000 // 1.5 minute timeout for translation
+      });
+
+      if (!response.data || !response.data.choices || !response.data.choices[0]) {
+        throw new Error('Invalid response from OpenRouter translation API');
+      }
+
+      const gujaratiText = response.data.choices[0].message.content.trim();
+      
+      // Validate translation quality
+      if (gujaratiText.length < 10) {
+        throw new Error('Translation appears to be too short, possibly failed');
+      }
+
+      if (gujaratiText.toLowerCase().includes('i cannot translate') || 
+          gujaratiText.toLowerCase().includes('translation failed')) {
+        throw new Error('Translation service indicated it cannot translate the text');
+      }
+
+      console.log('Translation completed successfully');
+      console.log(`Original length: ${transcription.length}, English length: ${gujaratiText.length}`);
+
+      return gujaratiText;
 
     } catch (error) {
       console.error('Translation error:', error.message);

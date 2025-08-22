@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalkScribe - From Audio to Action</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <i class="fas fa-microphone-alt"></i>
+                <h1>TalkScribe</h1>
+            </div>
+            <p class="tagline">From Audio to Action - Transform Gujarati conversations into structured insights</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section class="upload-section" id="uploadSection">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-content">
+                        <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                        <h3>Upload Audio File</h3>
+                        <p>Drag & drop your audio file here, or click to select</p>
+                        <p class="format-info">Supports: MP3, WAV, M4A, OGG, FLAC (Max 25MB)</p>
+                        <input type="file" id="audioFile" accept="audio/*,video/*" hidden>
+                        <button class="btn btn-primary" id="chooseFileBtn" type="button">
+                            <i class="fas fa-file-upload"></i> Choose File
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recording Section -->
+                <div class="recording-section">
+                    <div class="or-divider">OR</div>
+                    <button class="btn btn-record" id="recordBtn">
+                        <i class="fas fa-microphone"></i>
+                        <span id="recordText">Start Recording</span>
+                    </button>
+                    <div class="recording-info" id="recordingInfo" style="display: none;">
+                        <div class="recording-animation">
+                            <div class="pulse"></div>
+                        </div>
+                        <span id="recordingTime">00:00</span>
+                    </div>
+                </div>
+
+                <!-- Language Selection -->
+                <div class="language-section">
+                    <label for="languageSelect">Language:</label>
+                    <select id="languageSelect" class="language-select">
+                        <option value="gujarati">ગુજરાતી (Gujarati)</option>
+                        <option value="hindi">हिन्दी (Hindi)</option>
+                        <option value="english">English</option>
+                    </select>
+                </div>
+            </section>
+
+            <!-- Processing Section -->
+            <section class="processing-section" id="processingSection" style="display: none;">
+                <div class="processing-content">
+                    <div class="loader"></div>
+                    <h3>Processing Your Audio</h3>
+                    <div class="processing-steps">
+                        <div class="step" id="step1">
+                            <i class="fas fa-upload"></i>
+                            <span>Uploading...</span>
+                        </div>
+                        <div class="step" id="step2">
+                            <i class="fas fa-language"></i>
+                            <span>Transcribing...</span>
+                        </div>
+                        <div class="step" id="step3">
+                            <i class="fas fa-brain"></i>
+                            <span>Analyzing...</span>
+                        </div>
+                        <div class="step" id="step4">
+                            <i class="fas fa-list-ul"></i>
+                            <span>Generating Action Items...</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <div class="results-header">
+                    <h2><i class="fas fa-check-circle"></i> Analysis Complete</h2>
+                    <button class="btn btn-secondary" id="newAnalysisBtn">
+                        <i class="fas fa-plus"></i> New Analysis
+                    </button>
+                </div>
+
+                <div class="results-content">
+                    <!-- Summary Card -->
+                    <div class="result-card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-file-alt"></i> Summary</h3>
+                        </div>
+                        <div class="card-content">
+                            <p id="summaryText"></p>
+                        </div>
+                    </div>
+
+                    <!-- Key Points Card -->
+                    <div class="result-card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-key"></i> Key Discussion Points</h3>
+                        </div>
+                        <div class="card-content">
+                            <ul id="keyPointsList"></ul>
+                        </div>
+                    </div>
+
+                    <!-- Action Items Card -->
+                    <div class="result-card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-tasks"></i> Action Items</h3>
+                        </div>
+                        <div class="card-content">
+                            <div id="actionItemsList"></div>
+                        </div>
+                    </div>
+
+                    <!-- Participants Card -->
+                    <div class="result-card" id="participantsCard" style="display: none;">
+                        <div class="card-header">
+                            <h3><i class="fas fa-users"></i> Participants</h3>
+                        </div>
+                        <div class="card-content">
+                            <div id="participantsList"></div>
+                        </div>
+                    </div>
+
+                    <!-- Transcription Card -->
+                    <div class="result-card collapsible">
+                        <div class="card-header" onclick="toggleTranscription()">
+                            <h3><i class="fas fa-file-text"></i> Full Transcription</h3>
+                            <i class="fas fa-chevron-down toggle-icon" id="transcriptionToggle"></i>
+                        </div>
+                        <div class="card-content" id="transcriptionContent" style="display: none;">
+                            <div class="transcription-text" id="transcriptionText"></div>
+                        </div>
+                    </div>
+
+                    <!-- Export Options -->
+                    <div class="export-section">
+                        <button class="btn btn-primary" onclick="exportResults('pdf')">
+                            <i class="fas fa-file-pdf"></i> Export PDF
+                        </button>
+                        <button class="btn btn-primary" onclick="exportResults('txt')">
+                            <i class="fas fa-file-alt"></i> Export Text
+                        </button>
+                        <button class="btn btn-primary" onclick="copyToClipboard()">
+                            <i class="fas fa-copy"></i> Copy Summary
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Error Section -->
+            <section class="error-section" id="errorSection" style="display: none;">
+                <div class="error-content">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <h3>Something went wrong</h3>
+                    <p id="errorMessage"></p>
+                    <button class="btn btn-primary" id="retryBtn">
+                        <i class="fas fa-redo"></i> Try Again
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2024 TalkScribe. Transforming conversations into actionable insights.</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

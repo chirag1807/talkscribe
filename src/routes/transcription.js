@@ -78,11 +78,14 @@ router.post('/upload', upload.single('audio'), async (req, res) => {
       success: true,
       data: {
         transcription: transcription.text,
+        originalTranscription: aiAnalysis.originalTranscription || transcription.text,
+        englishTranscription: aiAnalysis.englishTranscription || transcription.text,
         summary: aiAnalysis.summary,
         keyPoints: aiAnalysis.keyPoints,
         actionItems: aiAnalysis.actionItems,
         participants: aiAnalysis.participants,
         language: language,
+        sourceLanguage: aiAnalysis.sourceLanguage || language,
         processedAt: new Date().toISOString()
       }
     });

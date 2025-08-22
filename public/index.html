@@ -144,7 +144,21 @@
                             <i class="fas fa-chevron-down toggle-icon" id="transcriptionToggle"></i>
                         </div>
                         <div class="card-content" id="transcriptionContent" style="display: none;">
-                            <div class="transcription-text" id="transcriptionText"></div>
+                            <!-- Transcription Tabs -->
+                            <div class="transcription-tabs" id="transcriptionTabs" style="display: none;">
+                                <button class="tab-button active" onclick="switchTranscriptionTab('english')">
+                                    <i class="fas fa-language"></i> English (Analyzed)
+                                </button>
+                                <button class="tab-button" onclick="switchTranscriptionTab('original')">
+                                    <i class="fas fa-globe"></i> Original <span id="originalLanguageLabel"></span>
+                                </button>
+                            </div>
+                            
+                            <!-- English Transcription -->
+                            <div class="transcription-text" id="englishTranscriptionText"></div>
+                            
+                            <!-- Original Transcription (hidden by default) -->
+                            <div class="transcription-text" id="originalTranscriptionText" style="display: none;"></div>
                         </div>
                     </div>
 

@@ -386,13 +386,43 @@ class TalkScribe {
             participantsCard.style.display = 'none';
         }
 
-        // Transcription
-        const transcriptionText = document.getElementById('transcriptionText');
-        if (transcriptionText) {
-            transcriptionText.textContent = data.transcription || 'No transcription available';
-            console.log('Transcription populated, length:', (data.transcription || '').length);
+        // Transcription - handle both original and English versions
+        const englishTranscriptionText = document.getElementById('englishTranscriptionText');
+        const originalTranscriptionText = document.getElementById('originalTranscriptionText');
+        const transcriptionTabs = document.getElementById('transcriptionTabs');
+        const originalLanguageLabel = document.getElementById('originalLanguageLabel');
+
+        if (englishTranscriptionText && originalTranscriptionText) {
+            // Set English transcription (used for analysis)
+            englishTranscriptionText.textContent = data.englishTranscription || data.transcription || 'No English transcription available';
+            
+            // Set original transcription
+            originalTranscriptionText.textContent = data.originalTranscription || data.transcription || 'No original transcription available';
+            
+            // Update language label
+            if (originalLanguageLabel) {
+                const languageNames = {
+                    'gujarati': '(ગુજરાતી)',
+                    'hindi': '(हिन्दी)',
+                    'english': '(English)'
+                };
+                originalLanguageLabel.textContent = languageNames[data.sourceLanguage] || `(${data.sourceLanguage})`;
+            }
+
+            // Show tabs only if we have different original and English versions
+            if (transcriptionTabs && data.originalTranscription !== data.englishTranscription && data.sourceLanguage !== 'english') {
+                transcriptionTabs.style.display = 'flex';
+                console.log('Translation tabs shown - original and English transcriptions differ');
+            } else {
+                transcriptionTabs.style.display = 'none';
+                console.log('Translation tabs hidden - same content or already English');
+            }
+
+            console.log('Transcription populated:');
+            console.log(`- Original (${data.sourceLanguage}): ${(data.originalTranscription || '').length} chars`);
+            console.log(`- English: ${(data.englishTranscription || '').length} chars`);
         } else {
-            console.error('Transcription text element not found!');
+            console.error('Transcription text elements not found!');
         }
     }
 
@@ -481,7 +511,13 @@ class TalkScribe {
         const data = this.currentResults;
         let content = `TalkScribe Analysis Report\n`;
         content += `Generated: ${new Date().toLocaleString()}\n`;
-        content += `Language: ${data.language || 'gujarati'}\n\n`;
+        content += `Source Language: ${data.sourceLanguage || data.language || 'gujarati'}\n`;
+        
+        // Add translation info if applicable
+        if (data.sourceLanguage && data.sourceLanguage !== 'english' && data.englishTranscription) {
+            content += `Translation: Auto-translated to English for analysis\n`;
+        }
+        content += `\n`;
         
         content += `SUMMARY:\n${data.summary || 'No summary available'}\n\n`;
         
@@ -513,7 +549,13 @@ class TalkScribe {
             });
         }
         
-        content += `\nFULL TRANSCRIPTION:\n${data.transcription || 'No transcription available'}`;
+        // Include both transcriptions if available
+        if (data.englishTranscription && data.originalTranscription && data.englishTranscription !== data.originalTranscription) {
+            content += `\nENGLISH TRANSCRIPTION (Used for Analysis):\n${data.englishTranscription || 'No English transcription available'}\n\n`;
+            content += `ORIGINAL TRANSCRIPTION (${data.sourceLanguage || 'Source'}):\n${data.originalTranscription || 'No original transcription available'}`;
+        } else {
+            content += `\nFULL TRANSCRIPTION:\n${data.transcription || data.englishTranscription || 'No transcription available'}`;
+        }
         
         this.downloadTextFile(content, `talkscribe-analysis-${Date.now()}.txt`);
     }
@@ -590,6 +632,38 @@ function toggleTranscription() {
     } else {
         content.style.display = 'none';
         toggle.classList.remove('rotated');
+    }
+}
+
+// Switch between original and English transcription tabs
+function switchTranscriptionTab(tabType) {
+    const englishText = document.getElementById('englishTranscriptionText');
+    const originalText = document.getElementById('originalTranscriptionText');
+    const tabButtons = document.querySelectorAll('.tab-button');
+    
+    // Remove active class from all tab buttons
+    tabButtons.forEach(button => button.classList.remove('active'));
+    
+    if (tabType === 'english') {
+        // Show English transcription
+        if (englishText) englishText.style.display = 'block';
+        if (originalText) originalText.style.display = 'none';
+        
+        // Add active class to English tab
+        const englishTab = document.querySelector('.tab-button[onclick*="english"]');
+        if (englishTab) englishTab.classList.add('active');
+        
+        console.log('Switched to English transcription tab');
+    } else if (tabType === 'original') {
+        // Show original transcription
+        if (englishText) englishText.style.display = 'none';
+        if (originalText) originalText.style.display = 'block';
+        
+        // Add active class to original tab
+        const originalTab = document.querySelector('.tab-button[onclick*="original"]');
+        if (originalTab) originalTab.classList.add('active');
+        
+        console.log('Switched to original transcription tab');
     }
 }
 

@@ -21,14 +21,26 @@ class AIService {
     try {
       console.log('Starting OpenRouter AI analysis of transcription...');
       console.log(`Text length: ${transcription.length} characters`);
+      console.log(`Source language: ${language}`);
 
-      const prompt = this.getAnalysisPrompt(transcription, language);
+      // Step 1: Translate to English if not already in English
+      let englishTranscription = transcription;
+      if (language !== 'english') {
+        console.log('Translating transcription to English for better analysis...');
+        englishTranscription = await this.translateToEnglish(transcription, language);
+        console.log('Translation completed. English text length:', englishTranscription.length);
+      } else {
+        console.log('Transcription is already in English, proceeding with analysis...');
+      }
+
+      // Step 2: Generate analysis prompt with English text
+      const prompt = this.getAnalysisPrompt(englishTranscription, 'english');
 
       // OpenRouter API configuration
       const openRouterURL = 'https://openrouter.ai/api/v1/chat/completions';
       const openRouterKey = process.env.OPENROUTER_API_KEY || this.apiKey;
       
-      console.log(`Making request to: ${openRouterURL}`);
+      console.log(`Making analysis request to: ${openRouterURL}`);
       console.log(`Using model: gpt-4o-mini`);
 
       const response = await axios.post(openRouterURL, {
@@ -59,7 +71,14 @@ class AIService {
       console.log('OpenRouter AI analysis completed');
 
       // Parse the structured response
-      return this.parseAIResponse(aiResponse);
+      const result = this.parseAIResponse(aiResponse);
+      
+      // Add the original and translated transcriptions to the result
+      result.originalTranscription = transcription;
+      result.englishTranscription = englishTranscription;
+      result.sourceLanguage = language;
+
+      return result;
 
     } catch (error) {
       console.error('OpenRouter processing error:', error.message);
@@ -90,6 +109,96 @@ class AIService {
   }
 
   /**
+   * Translate transcription to English for better analysis
+   * @param {string} transcription - The transcribed text
+   * @param {string} sourceLanguage - The source language
+   * @returns {Promise<string>} English translation
+   */
+  async translateToEnglish(transcription, sourceLanguage) {
+    try {
+      console.log(`Translating ${sourceLanguage} text to English...`);
+
+      // Language mapping for better context
+      const languageNames = {
+        'gujarati': 'Gujarati (ગુજરાતી)',
+        'hindi': 'Hindi (हिन्दी)',
+        'english': 'English'
+      };
+
+      const sourceLangName = languageNames[sourceLanguage] || sourceLanguage;
+
+      // OpenRouter API configuration
+      const openRouterURL = 'https://openrouter.ai/api/v1/chat/completions';
+      const openRouterKey = process.env.OPENROUTER_API_KEY || this.apiKey;
+
+      const translationPrompt = `You are a professional translator specializing in Indian languages. Please translate the following ${sourceLangName} text to clear, natural English. 
+
+IMPORTANT INSTRUCTIONS:
+- Maintain the original meaning and context
+- Preserve technical terms, names, and specific details
+- Keep the conversational tone and structure
+- For mixed language content (Hinglish), translate appropriately
+- Ensure business/meeting terminology is accurately translated
+- Do not add explanations or notes, just provide the clean English translation
+
+Text to translate:
+"""
+${transcription}
+"""
+
+Please provide only the English translation:`;
+
+      const response = await axios.post(openRouterURL, {
+        model: 'openai/gpt-4o-mini',
+        messages: [
+          {
+            role: "user",
+            content: translationPrompt
+          }
+        ],
+        max_tokens: Math.min(transcription.length * 2, 3000), // Allow for translation expansion
+        temperature: 0.2 // Lower temperature for more consistent translation
+      }, {
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${openRouterKey}`,
+          'HTTP-Referer': 'http://localhost:3000',
+          'X-Title': 'TalkScribe'
+        },
+        timeout: 90000 // 1.5 minute timeout for translation
+      });
+
+      if (!response.data || !response.data.choices || !response.data.choices[0]) {
+        throw new Error('Invalid response from OpenRouter translation API');
+      }
+
+      const englishText = response.data.choices[0].message.content.trim();
+      
+      // Validate translation quality
+      if (englishText.length < 10) {
+        throw new Error('Translation appears to be too short, possibly failed');
+      }
+
+      if (englishText.toLowerCase().includes('i cannot translate') || 
+          englishText.toLowerCase().includes('translation failed')) {
+        throw new Error('Translation service indicated it cannot translate the text');
+      }
+
+      console.log('Translation completed successfully');
+      console.log(`Original length: ${transcription.length}, English length: ${englishText.length}`);
+
+      return englishText;
+
+    } catch (error) {
+      console.error('Translation error:', error.message);
+      
+      // Fallback: if translation fails, use original text with a warning
+      console.warn('Translation failed, proceeding with original text for analysis');
+      return transcription;
+    }
+  }
+
+  /**
    * Get analysis prompt for Sarvam AI
    * @param {string} transcription - The transcribed text
    * @param {string} language - The language of the content
@@ -104,7 +213,7 @@ class AIService {
 
     const langName = languageMap[language] || 'Gujarati (ગુજરાતી)';
 
-    return `You are a professional meeting assistant specialized in processing ${langName} audio transcriptions. Analyze the following meeting transcript and extract structured information.
+    return `You are a professional meeting assistant specialized in processing english audio transcriptions. Analyze the following meeting transcript and extract structured information.
 
 Please respond with a valid JSON object containing:
 - summary: A concise 2-3 sentence summary of the main discussion
